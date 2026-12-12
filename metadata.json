@@ -1,0 +1,8 @@
+{
+  "name": "Virtual Mouse for Android",
+  "description": "Complete on-device Android Virtual Mouse Kotlin & Jetpack Compose project with Accessibility Service gesture engine, WindowManager floating overlay, and live interactive monochrome controller.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
