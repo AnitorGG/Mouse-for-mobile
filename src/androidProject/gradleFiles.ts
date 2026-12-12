@@ -214,6 +214,117 @@ Android's Accessibility API does not allow third-party apps to inject hardware \
 1. **Context Click Action**: Inspects the \`AccessibilityNodeInfo\` under the cursor for \`ACTION_CONTEXT_CLICK\` (supported by browsers, editors, and desktop-aware apps).
 2. **Long-Press Fallback**: Dispatches a real 600ms \`AccessibilityService.dispatchGesture()\` long-press at the cursor position to open native Android context menus, popup sheets, and text selection handles.
 3. **Protected System Surfaces**: Android intentionally blocks accessibility gesture injection on secure windows (\`FLAG_SECURE\`), lock screens, and certain permission confirmation dialogs to prevent tapjacking.
+
+## Automated GitHub Releases (APK)
+
+This repository includes \`.github/workflows/android-release.yml\`. Push your repo to GitHub and push a version tag to automatically build and publish the Android APK to **GitHub Releases**:
+
+\`\`\`bash
+git init
+git add .
+git commit -m "Initial Virtual Mouse release"
+git branch -M main
+git remote add origin https://github.com/<YOUR_USERNAME>/VirtualMouse.git
+git push -u origin main
+git tag v1.0.0
+git push origin v1.0.0
+\`\`\`
+`,
+  },
+  {
+    path: '.github/workflows/android-release.yml',
+    language: 'yaml',
+    category: 'Gradle & Build',
+    summary: 'GitHub Actions workflow that builds the Android APK and publishes it directly to GitHub Releases.',
+    content: `name: Build & Publish Android Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag name (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect Android project directory
+        id: locate
+        run: |
+          if [ -f "settings.gradle.kts" ]; then
+            echo "dir=." >> "\$GITHUB_OUTPUT"
+          elif [ -f "VirtualMouse/settings.gradle.kts" ]; then
+            echo "dir=VirtualMouse" >> "\$GITHUB_OUTPUT"
+          else
+            echo "Could not find settings.gradle.kts in repo root or VirtualMouse/"
+            exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: Build Android APK
+        working-directory: \${{ steps.locate.outputs.dir }}
+        run: gradle assembleDebug assembleRelease
+
+      - name: Collect APK files
+        id: tag
+        run: |
+          PROJECT_DIR="\${{ steps.locate.outputs.dir }}"
+          if [ "\${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="\${{ github.event.inputs.release_tag }}"
+          elif [[ "\${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="\${GITHUB_REF_NAME}"
+          else
+            TAG="v1.0.0-build-\${GITHUB_RUN_NUMBER}"
+          fi
+          echo "name=\${TAG}" >> "\$GITHUB_OUTPUT"
+          mkdir -p release-assets
+          cp "\${PROJECT_DIR}/app/build/outputs/apk/debug/app-debug.apk" "release-assets/VirtualMouse-\${TAG}-debug.apk"
+          if [ -f "\${PROJECT_DIR}/app/build/outputs/apk/release/app-release-unsigned.apk" ]; then
+            cp "\${PROJECT_DIR}/app/build/outputs/apk/release/app-release-unsigned.apk" "release-assets/VirtualMouse-\${TAG}-release-unsigned.apk"
+          fi
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VirtualMouse-APK
+          path: release-assets/*.apk
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: \${{ steps.tag.outputs.name }}
+          name: Virtual Mouse \${{ steps.tag.outputs.name }}
+          generate_release_notes: true
+          files: release-assets/*.apk
 `,
   },
 ];

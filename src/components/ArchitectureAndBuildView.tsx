@@ -1,6 +1,6 @@
-import React from 'react';
-import { Download } from 'lucide-react';
-import { downloadAndroidStudioZip } from '../androidProject';
+import React, { useState } from 'react';
+import { Check, Copy, Download } from 'lucide-react';
+import { ANDROID_PROJECT_FILES, downloadAndroidStudioZip } from '../androidProject';
 
 export const ArchitectureView: React.FC = () => {
   return (
@@ -162,6 +162,23 @@ export const ArchitectureView: React.FC = () => {
 };
 
 export const BuildGuideView: React.FC = () => {
+  const [copiedWorkflow, setCopiedWorkflow] = useState(false);
+
+  const workflowContent =
+    ANDROID_PROJECT_FILES.find(
+      (f) => f.path === '.github/workflows/android-release.yml'
+    )?.content ?? '';
+
+  const handleCopyWorkflow = async () => {
+    try {
+      await navigator.clipboard.writeText(workflowContent);
+      setCopiedWorkflow(true);
+      window.setTimeout(() => setCopiedWorkflow(false), 1800);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
   return (
     <div className="space-y-8">
       <section className="border border-zinc-800 bg-[#111113] rounded-2xl p-6 lg:p-8">
@@ -221,6 +238,65 @@ export const BuildGuideView: React.FC = () => {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section className="border border-zinc-800 bg-[#111113] rounded-2xl p-6 lg:p-8 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold text-white tracking-tight">
+              Publish Automatically to GitHub Releases
+            </h2>
+            <p className="text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
+              GitHub only shows the <strong>Run workflow</strong> button when <span className="font-mono text-zinc-300">.github/workflows/android-release.yml</span> sits at your repository root on the default branch (<span className="font-mono text-zinc-300">main</span>). Web file uploads often skip hidden dot-folders like <span className="font-mono text-zinc-300">.github</span>.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleCopyWorkflow}
+            className="h-9 px-3.5 rounded-lg border border-zinc-700 bg-zinc-900 text-xs font-medium text-white hover:border-zinc-500 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          >
+            {copiedWorkflow ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                Copied Workflow YAML
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" />
+                Copy Workflow YAML
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className="p-4 rounded-xl border border-zinc-800 bg-[#0D0D0F] text-xs text-zinc-300 space-y-2 leading-relaxed">
+          <div className="font-semibold text-white">
+            If you don&rsquo;t see the &ldquo;Run workflow&rdquo; button on GitHub:
+          </div>
+          <ol className="list-decimal list-inside space-y-1.5 text-zinc-400">
+            <li>
+              Click <strong className="text-zinc-200">Copy Workflow YAML</strong> above.
+            </li>
+            <li>
+              In your GitHub repo, click <strong className="text-zinc-200">Add file → Create new file</strong> and enter the exact path <span className="font-mono text-white">.github/workflows/android-release.yml</span>.
+            </li>
+            <li>
+              Paste the YAML, commit directly to <span className="font-mono text-white">main</span>, then open <strong className="text-zinc-200">Actions → Build &amp; Publish Android Release → Run workflow</strong>.
+            </li>
+          </ol>
+        </div>
+
+        <pre className="p-4 rounded-xl border border-zinc-800 bg-[#09090B] text-xs font-mono text-zinc-200 overflow-x-auto leading-6">
+{`cd VirtualMouse
+git init
+git add -A
+git commit -m "Release Virtual Mouse v1.0.0"
+git branch -M main
+git remote add origin https://github.com/<YOUR_USERNAME>/VirtualMouse.git
+git push -u origin main
+git tag v1.0.0
+git push origin v1.0.0`}
+        </pre>
       </section>
     </div>
   );
